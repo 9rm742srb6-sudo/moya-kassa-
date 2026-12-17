@@ -1,0 +1,168 @@
+<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f2f4f3" media="(prefers-color-scheme:light)"><meta name="theme-color" content="#0f1412" media="(prefers-color-scheme:dark)">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Моя касса"><meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><title>Моя касса</title>
+<style>
+:root{color-scheme:light dark;--bg:#f2f4f3;--c:#fff;--t:#14201a;--m:#6b7a72;--l:#e3e8e5;--g:#1f9d55;--og:#fff;--r:#d64545;--a:#b7791f}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1412;--c:#18201c;--t:#eaf1ed;--m:#92a39a;--l:#26322c;--g:#34c474;--og:#06210f;--r:#ff6b6b;--a:#f0b429}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--t);font:16px/1.35 -apple-system,"SF Pro Text",Arial,sans-serif}
+#app{max-width:640px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 12px) 14px calc(88px + env(safe-area-inset-bottom))}
+h1{font-size:26px;margin:4px 0}h2{font-size:14px;color:var(--m);margin:20px 4px 8px;font-weight:600}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}
+.card{background:var(--c);border-radius:16px;padding:14px;margin:0 0 10px;border:1px solid var(--l)}
+.list{padding:0}.item{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:13px 14px;border-bottom:1px solid var(--l)}.item:last-child{border:0}
+.m{color:var(--m)}.s{font-size:13px}.b{font-weight:600}.bad{color:var(--r)}.ok{color:var(--g)}.am{color:var(--a)}
+.btn{border:0;border-radius:12px;padding:13px 16px;font-weight:600;font-size:16px;font-family:inherit;background:var(--l);color:var(--t);width:100%}
+.btn.p{background:var(--g);color:var(--og)}.btn.d{color:var(--r)}.btn.sm{width:auto;padding:8px 14px;font-size:15px}
+.row{display:flex;gap:10px;margin:10px 0}
+input,select,textarea{width:100%;font-size:16px;font-family:inherit;padding:12px;border-radius:12px;border:1px solid var(--l);background:var(--bg);color:var(--t)}
+label{display:block;font-size:13px;color:var(--m);margin:12px 2px 4px}
+.seg{display:flex;gap:8px}.seg button{flex:1;padding:12px;border-radius:12px;border:1px solid var(--l);background:var(--bg);color:var(--t);font-size:16px;font-family:inherit}.seg .on{background:var(--g);color:var(--og);border-color:var(--g);font-weight:600}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.grid b{display:block;font-size:19px}
+.sel{outline:2px solid var(--g)}
+.chip{display:inline-block;border:0;border-radius:99px;padding:3px 10px;font-size:13px;background:var(--l);color:var(--t);font-family:inherit}.chip.on{background:var(--g);color:var(--og)}
+.ban{display:flex;gap:10px;align-items:center;justify-content:space-between;background:var(--c);border:1px solid var(--a);border-radius:14px;padding:10px 12px;margin-bottom:10px;font-size:14px}
+.tabs{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--c);border-top:1px solid var(--l);padding-bottom:env(safe-area-inset-bottom)}
+.tabs button{flex:1;border:0;background:none;color:var(--m);padding:8px 0 6px;font-size:11px;font-family:inherit}.tabs i{display:block;font-style:normal;font-size:21px}.tabs .on{color:var(--g);font-weight:600}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;z-index:9}.ov[hidden],#toast[hidden]{display:none}
+.pn{background:var(--c);width:100%;max-width:640px;margin:0 auto;border-radius:20px 20px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));max-height:92%;overflow:auto}
+#toast{position:fixed;left:50%;bottom:100px;transform:translateX(-50%);background:#222;color:#fff;padding:8px 14px;border-radius:99px;font-size:14px;z-index:20}
+</style></head><body>
+<div id="app"></div>
+<nav class="tabs"><button data-a="tab" data-v="shift"><i>🧾</i>Смена</button><button data-a="tab" data-v="couriers"><i>👤</i>Курьеры</button><button data-a="tab" data-v="history"><i>🕘</i>История</button><button data-a="tab" data-v="more"><i>⚙️</i>Ещё</button></nav>
+<div class="ov" id="ov" data-a="shut" hidden><div class="pn" id="pn" data-a="noop"></div></div>
+<div id="toast" hidden></div><input type="file" id="file" accept=".json,application/json" hidden>
+<script>
+'use strict';
+const $=s=>document.querySelector(s),E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const P=n=>String(n).replace(/\B(?=(\d{3})+(?!\d))/g,'\u00A0')+'\u00A0₽',z=n=>String(n).padStart(2,'0');
+const D=(t,y)=>{const d=new Date(t);return z(d.getDate())+'.'+z(d.getMonth()+1)+(y?'.'+d.getFullYear():'')+' '+z(d.getHours())+':'+z(d.getMinutes())};
+const uid=()=>crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2,10);
+const K=['couriers','shifts','receipts','payments'],Z={n:0,cash:0,card:0,paid:0,debt:0,over:0};
+const S={couriers:[],shifts:[],receipts:[],payments:[],meta:{}};
+let db,form={},ui={tab:'shift',hist:null,filter:null,screen:null,last:null},busy=false,tt;
+/* ---- Хранилище IndexedDB. Версию менять только добавляя новые хранилища, ничего не удаляя ---- */
+const openDB=()=>new Promise((ok,no)=>{const r=indexedDB.open('moya-kassa',1);r.onupgradeneeded=()=>{const d=r.result;[...K,'meta'].forEach(s=>{if(!d.objectStoreNames.contains(s))d.createObjectStore(s,{keyPath:s==='meta'?'key':'id'})})};r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+const all=s=>new Promise((ok,no)=>{const q=db.transaction(s).objectStore(s).getAll();q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)});
+const wr=(s,f)=>new Promise((ok,no)=>{const t=db.transaction(s,'readwrite');f(t.objectStore(s));t.oncomplete=ok;t.onerror=t.onabort=()=>no(t.error||new Error('Ошибка записи'))});
+async function save(s,o){await wr(s,x=>x.put(o));const a=S[s],i=a.findIndex(x=>x.id===o.id);i<0?a.push(o):a[i]=o}
+async function meta(k,v){await wr('meta',x=>x.put({key:k,value:v}));S.meta[k]=v}
+async function reload(){for(const k of K)S[k]=await all(k);S.meta={};(await all('meta')).forEach(x=>S.meta[x.key]=x.value)}
+/* ---- Расчёты: всё считается из записей смены, ничего не хранится и не переносится ---- */
+const cur=()=>S.shifts.find(s=>!s.closedAt),cn=i=>(S.couriers.find(x=>x.id===i)||{name:'?'}).name,byName=(a,b)=>a.name.localeCompare(b.name,'ru');
+function stats(sid){const by={},g=i=>by[i]||(by[i]={...Z});
+ S.receipts.forEach(r=>{if(r.shiftId!==sid||r.deletedAt)return;const c=g(r.courierId);c.n++;c[r.method]+=r.amount});
+ S.payments.forEach(p=>{if(p.shiftId===sid&&!p.deletedAt)g(p.courierId).paid+=p.amount});
+ const t={...Z};for(const c of Object.values(by)){const b=c.cash-c.paid;c.debt=Math.max(0,b);c.over=Math.max(0,-b);for(const k in t)t[k]+=c[k]}
+ return{by,t,of:i=>by[i]||Z}}
+function summary(s){const st=stats(s.id),L=['Смена №'+s.number,'Открыта: '+D(s.openedAt,1),s.closedAt?'Закрыта: '+D(s.closedAt,1):'Смена ещё открыта',''];
+ const ln=c=>['  Чеков: '+c.n,'  Наличные: '+P(c.cash),'  Карты: '+P(c.card),'  Принято от курьера: '+P(c.paid),'  Остаток долга: '+P(c.debt)].concat(c.over?['  Переплата: '+P(c.over)]:[]);
+ Object.keys(st.by).map(i=>[cn(i),st.by[i]]).sort((a,b)=>a[0].localeCompare(b[0],'ru')).forEach(([n,c])=>L.push(n,...ln(c),''));
+ L.push('ИТОГО по всем курьерам',...ln(st.t));return L.join('\n').replace(/\u00A0/g,' ')}
+const banner=()=>{const b=S.meta.lastBackupAt||S.meta.createdAt||0;return(S.receipts.length+S.payments.length)&&Date.now()-b>2592e5?'<div class="ban"><span>Резервная копия не делалась больше 3 дней</span><button class="btn p sm" data-a="backup">Сохранить</button></div>':''};
+/* ---- Экраны ---- */
+function vShift(s,back){const o=!s.closedAt,st=stats(s.id),t=st.t,ids=Object.keys(st.by);
+ const cs=S.couriers.filter(c=>ids.includes(c.id)||(o&&!c.archived)).sort(byName);
+ const ops=[...S.receipts.filter(r=>r.shiftId===s.id&&!r.deletedAt).map(x=>['r',x]),...S.payments.filter(p=>p.shiftId===s.id&&!p.deletedAt).map(x=>['p',x])].filter(x=>!ui.filter||x[1].courierId===ui.filter).sort((a,b)=>b[1].createdAt-a[1].createdAt);
+ const row=([k,x])=>{const r=k==='r',cash=r&&x.method==='cash';return`<div class="item"${o?` data-a="${r?'eR':'eP'}" data-id="${x.id}"`:''}><div><b>${r?'Чек №'+E(x.number):'Сдача'}</b> · ${E(cn(x.courierId))}<div class="m s">${D(x.createdAt)}${r?(cash?' · наличные':' · карта'):''}${x.note?' · '+E(x.note):''}</div></div><b class="${r?(cash?'bad':'m'):'ok'}">${r?(cash?'+':''):'−'}${P(x.amount)}</b></div>`};
+ return`${back?'<button class="btn sm" data-a="hback">‹ История</button>':''}
+<div class="top"><h1>Смена №${s.number}</h1><span class="chip ${o?'on':''}">${o?'Открыта':'Закрыта'}</span></div>
+<div class="m s" style="margin:0 2px 12px">${o?'С '+D(s.openedAt):D(s.openedAt)+' — '+D(s.closedAt)}</div>${banner()}
+<div class="card"><div class="grid"><div><span class="m s">Чеков</span><b>${t.n}</b></div><div><span class="m s">Остаток долга</span><b class="${t.debt?'bad':'ok'}">${P(t.debt)}</b></div><div><span class="m s">Наличные</span><b>${P(t.cash)}</b></div><div><span class="m s">Карты</span><b>${P(t.card)}</b></div><div><span class="m s">Принято</span><b>${P(t.paid)}</b></div>${t.over?`<div><span class="m s">Переплата</span><b class="am">${P(t.over)}</b></div>`:''}</div></div>
+${o?'<div class="row"><button class="btn p" data-a="newR">+ Чек</button><button class="btn p" data-a="newP">+ Сдача</button></div>':''}
+<h2>Курьеры</h2>${cs.length?cs.map(c=>{const b=st.of(c.id);return`<div class="card ${ui.filter===c.id?'sel':''}" data-a="flt" data-id="${c.id}"><div class="top" style="margin:0"><b>${E(c.name)}${c.archived?' <span class="m s">(архив)</span>':''}</b><b class="${b.debt?'bad':'ok'}">${P(b.debt)}</b></div><div class="m s">Чеков ${b.n} · нал. ${P(b.cash)} · карты ${P(b.card)} · принято ${P(b.paid)}</div>${b.over?`<div class="am s">Переплата ${P(b.over)}</div>`:''}</div>`}).join(''):'<div class="card m">Добавьте курьеров на вкладке «Курьеры».</div>'}
+<h2>Журнал операций</h2>${ui.filter?`<div style="margin:0 0 8px"><button class="chip on" data-a="flt" data-id="">${E(cn(ui.filter))} ✕</button></div>`:''}
+<div class="card list">${ops.length?ops.map(row).join(''):'<div class="item m">Операций пока нет</div>'}</div>${o?'':'<p class="m s">Чтобы исправить записи, откройте смену заново.</p>'}
+<div class="row"><button class="btn" data-a="sum" data-id="${s.id}">Итоги</button>${o?'<button class="btn d" data-a="close">Закрыть смену</button>':cur()?'':`<button class="btn" data-a="reopen" data-id="${s.id}">Открыть заново</button>`}</div>`}
+const vNo=()=>`<div class="top"><h1>Моя касса</h1></div>${banner()}<div class="card" style="text-align:center;padding:28px 16px"><div class="b" style="font-size:19px">Смена не открыта</div><p class="m">Каждая смена учитывается отдельно: долги в следующую смену не переносятся.</p><button class="btn p" data-a="open">Открыть смену</button></div>`;
+const vHist=()=>`<div class="top"><h1>История</h1></div>${banner()}${S.shifts.length?`<div class="card list">${[...S.shifts].sort((a,b)=>b.number-a.number).map(s=>{const t=stats(s.id).t;return`<div class="item" data-a="hist" data-id="${s.id}"><div><b>Смена №${s.number}</b> <span class="chip ${s.closedAt?'':'on'}">${s.closedAt?'закрыта':'открыта'}</span><div class="m s">${D(s.openedAt,1)} · чеков ${t.n}</div></div><div style="text-align:right"><b class="${t.debt?'bad':'ok'}">${P(t.debt)}</b><div class="m s">долг</div></div></div>`}).join('')}</div>`:'<div class="card m">Смен пока нет.</div>'}`;
+function vCour(){const a=S.couriers.filter(c=>!c.archived).sort(byName),r=S.couriers.filter(c=>c.archived).sort(byName);
+ return`<div class="top"><h1>Курьеры</h1><button class="btn p sm" data-a="newC">+ Курьер</button></div>${a.length?`<div class="card list">${a.map(c=>`<div class="item" data-a="editC" data-id="${c.id}"><div><b>${E(c.name)}</b>${c.note?`<div class="m s">${E(c.note)}</div>`:''}</div><span class="m">›</span></div>`).join('')}</div>`:'<div class="card m">Курьеров пока нет. Добавьте первого.</div>'}
+${r.length?`<h2>Архив</h2><div class="card list">${r.map(c=>`<div class="item"><span>${E(c.name)}</span><button class="btn sm" data-a="unarch" data-id="${c.id}">Вернуть</button></div>`).join('')}</div>`:''}`}
+function vMore(){const n=[...S.receipts,...S.payments].filter(x=>x.deletedAt).length,b=S.meta.lastBackupAt;
+ return`<div class="top"><h1>Ещё</h1></div><div class="card"><div class="b">Резервная копия</div><p class="m s">Последняя: ${b?D(b,1):'ещё не делалась'}.<br>В окне «Поделиться» выберите «Сохранить в Файлы», лучше в iCloud Drive.</p><div class="row"><button class="btn p" data-a="backup">Сохранить копию</button></div><div class="row"><button class="btn" data-a="restore">Восстановить из файла</button></div></div>
+<div class="card list"><div class="item" data-a="trash"><span>Корзина</span><span class="m">${n} ›</span></div></div>
+<p class="m s" style="margin:12px 4px">Все данные хранятся только на этом iPhone, интернет не нужен. Смены независимы: долг в следующую смену не переносится. Версия 1.0</p>`}
+function vTrash(){const L=[...S.receipts.map(x=>['r',x]),...S.payments.map(x=>['p',x])].filter(x=>x[1].deletedAt).sort((a,b)=>b[1].deletedAt-a[1].deletedAt);
+ return`<button class="btn sm" data-a="mback">‹ Ещё</button><div class="top"><h1>Корзина</h1>${L.length?'<button class="btn d sm" data-a="empty">Очистить</button>':''}</div><div class="card list">${L.length?L.map(([k,x])=>`<div class="item"><div><b>${k==='r'?'Чек №'+E(x.number):'Сдача'}</b> · ${P(x.amount)}<div class="m s">${E(cn(x.courierId))} · смена №${(S.shifts.find(s=>s.id===x.shiftId)||{}).number} · удалено ${D(x.deletedAt)}</div></div><button class="btn sm" data-a="rest" data-v="${k}" data-id="${x.id}">Вернуть</button></div>`).join(''):'<div class="item m">Корзина пуста</div>'}</div>`}
+function render(){const o=cur();let h;
+ if(ui.tab==='shift')h=o?vShift(o,0):vNo();else if(ui.tab==='couriers')h=vCour();
+ else if(ui.tab==='history'){const s=S.shifts.find(x=>x.id===ui.hist);h=s?vShift(s,1):vHist()}
+ else h=ui.screen==='trash'?vTrash():vMore();
+ $('#app').innerHTML=h;document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===ui.tab))}
+/* ---- Окна ввода ---- */
+const sheet=h=>{$('#pn').innerHTML=h;$('#ov').hidden=false},shut=()=>{$('#ov').hidden=true};
+function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,1800)}
+const avail=x=>S.couriers.filter(c=>!c.archived||(x&&c.id===x.courierId)).sort(byName);
+const copt=(cs,sel)=>`<select id="fc">${cs.some(c=>c.id===sel)?'':'<option value="">Выберите…</option>'}${cs.map(c=>`<option value="${c.id}"${c.id===sel?' selected':''}>${E(c.name)}</option>`).join('')}</select>`;
+const noC=()=>sheet('<h1>Нет курьеров</h1><p class="m">Сначала добавьте курьера на вкладке «Курьеры».</p><button class="btn" data-a="shut">Понятно</button>');
+const btns=(a,i,k)=>`<div class="row"><button class="btn" data-a="shut">Отмена</button><button class="btn p" data-a="${a}" data-id="${i||''}">Сохранить</button></div>${i?`<button class="btn d" data-a="del" data-v="${k}" data-id="${i}">Удалить</button>`:''}`;
+function sheetR(i){const r=S.receipts.find(x=>x.id===i),cs=avail(r);if(!cs.length)return noC();form.m=r?r.method:'cash';
+ sheet(`<h1>${r?'Правка чека':'Новый чек'}</h1><label>Курьер</label>${copt(cs,r?r.courierId:ui.last)}<label>Номер чека</label><input id="fn" autocomplete="off" value="${E(r?r.number:'')}"><label>Полная сумма, ₽</label><input id="fa" data-num inputmode="numeric" maxlength="9" value="${r?r.amount:''}"><label>Оплата</label><div class="seg"><button data-a="meth" data-v="cash" class="${form.m==='cash'?'on':''}">Наличные</button><button data-a="meth" data-v="card" class="${form.m==='card'?'on':''}">Карта</button></div><label>Комментарий (необязательно)</label><input id="fm" value="${E(r?r.note:'')}"><p class="m s">Время: ${r?D(r.createdAt):'проставится автоматически'}</p>${btns('saveR',i,'r')}`)}
+function sheetP(i){const p=S.payments.find(x=>x.id===i),cs=avail(p);if(!cs.length)return noC();
+ sheet(`<h1>${p?'Правка сдачи':'Сдача денег'}</h1><label>Курьер</label>${copt(cs,p?p.courierId:ui.last)}<label>Сумма наличными, ₽</label><input id="fa" data-num inputmode="numeric" maxlength="9" value="${p?p.amount:''}"><label>Комментарий (необязательно)</label><input id="fm" value="${E(p?p.note:'')}"><p class="m s">Время: ${p?D(p.createdAt):'проставится автоматически'}</p>${btns('saveP',i,'p')}`)}
+function sheetC(i){const c=S.couriers.find(x=>x.id===i);
+ sheet(`<h1>${c?'Курьер':'Новый курьер'}</h1><label>Имя</label><input id="cn" value="${E(c?c.name:'')}"><label>Заметка (необязательно)</label><input id="cm" value="${E(c?c.note:'')}"><div class="row"><button class="btn" data-a="shut">Отмена</button><button class="btn p" data-a="saveC" data-id="${i||''}">Сохранить</button></div>${c?`<button class="btn d" data-a="arch" data-id="${i}">В архив</button>`:''}`)}
+function showSum(i,after){const s=S.shifts.find(x=>x.id===i);
+ sheet(`<h1>Итоги смены №${s.number}</h1><textarea id="sum" rows="12" readonly style="font-size:14px">${E(summary(s))}</textarea><div class="row"><button class="btn p" data-a="copy">Копировать текст</button></div>${after?'<div class="row"><button class="btn" data-a="backup">Сохранить резервную копию</button></div>':''}<button class="btn" data-a="shut">Закрыть</button>`)}
+/* ---- Сохранение записей ---- */
+async function saveR(i){const r=S.receipts.find(x=>x.id===i),c=$('#fc').value,n=$('#fn').value.trim(),a=+$('#fa').value,sid=r?r.shiftId:cur().id;
+ if(!c)return alert('Выберите курьера.');if(!n)return alert('Введите номер чека.');if(!(a>0))return alert('Введите сумму — целое число больше нуля.');
+ const d=S.receipts.find(x=>x.shiftId===sid&&!x.deletedAt&&x.id!==i&&x.number.toLowerCase()===n.toLowerCase());
+ if(d&&!confirm(`Чек №${n} уже есть в этой смене (${cn(d.courierId)}, ${P(d.amount)}). Сохранить ещё раз?`))return;
+ await save('receipts',{id:r?r.id:uid(),shiftId:sid,courierId:c,number:n,amount:a,method:form.m,note:$('#fm').value.trim(),createdAt:r?r.createdAt:Date.now(),deletedAt:null});ui.last=c;shut();render()}
+async function saveP(i){const p=S.payments.find(x=>x.id===i),c=$('#fc').value,a=+$('#fa').value,sid=p?p.shiftId:cur().id;
+ if(!c)return alert('Выберите курьера.');if(!(a>0))return alert('Введите сумму — целое число больше нуля.');
+ const b=stats(sid).of(c),bal=b.cash-b.paid+(p&&p.courierId===c?p.amount:0);
+ if(a>Math.max(0,bal)&&!confirm(`Сдача ${P(a)} больше долга курьера (${P(Math.max(0,bal))}). Будет переплата ${P(a-bal)}. Сохранить?`))return;
+ await save('payments',{id:p?p.id:uid(),shiftId:sid,courierId:c,amount:a,note:$('#fm').value.trim(),createdAt:p?p.createdAt:Date.now(),deletedAt:null});ui.last=c;shut();render()}
+/* ---- Резервная копия ---- */
+async function backup(){const n=new Date(),name=`moya-kassa-${n.getFullYear()}-${z(n.getMonth()+1)}-${z(n.getDate())}_${z(n.getHours())}${z(n.getMinutes())}.json`;
+ const f=new File([JSON.stringify({app:'moya-kassa',format:1,exportedAt:n.toISOString(),counts:Object.fromEntries(K.map(k=>[k,S[k].length])),data:Object.fromEntries(K.map(k=>[k,S[k]]))})],name,{type:'application/json'});
+ try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'Моя касса — копия'});await meta('lastBackupAt',Date.now());toast('Копия сохранена');render();return}}catch(e){if(e.name==='AbortError')return}
+ const u=URL.createObjectURL(f),l=document.createElement('a');l.href=u;l.download=name;document.body.append(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),6e4);
+ await meta('lastBackupAt',Date.now());toast('Файл скачан');render()}
+$('#file').onchange=e=>run(async()=>{const f=e.target.files[0];e.target.value='';if(!f)return;let p;
+ try{p=JSON.parse(await f.text())}catch(_){return alert('Файл не читается. Это не копия «Моя касса».')}
+ const good=p&&p.app==='moya-kassa'&&p.data&&K.every(k=>Array.isArray(p.data[k])&&p.data[k].every(x=>x&&typeof x.id==='string')&&(!p.counts||p.counts[k]===p.data[k].length));
+ if(!good)return alert('Файл не похож на целую копию «Моя касса». Данные не изменены.');
+ const d=p.data;if(!confirm(`Восстановить копию от ${D(p.exportedAt,1)}?\nКурьеров: ${d.couriers.length}, смен: ${d.shifts.length}, чеков: ${d.receipts.length}, сдач: ${d.payments.length}.\n\nТекущие данные на телефоне будут заменены.`))return;
+ await new Promise((ok,no)=>{const t=db.transaction(K,'readwrite');t.oncomplete=ok;t.onerror=t.onabort=()=>no(t.error||new Error('Ошибка записи'));
+  try{K.forEach(k=>{const o=t.objectStore(k);o.clear();d[k].forEach(x=>o.put(x))})}catch(x){t.abort();no(x)}});
+ await meta('lastBackupAt',Date.now());await reload();ui.hist=ui.filter=ui.screen=null;shut();render();toast('Данные восстановлены')});
+/* ---- Действия ---- */
+async function run(f){if(busy)return;busy=true;try{await f()}catch(e){console.error(e);alert('Не удалось выполнить действие: '+(e&&e.message||e))}finally{busy=false}}
+document.addEventListener('input',e=>{if('num' in e.target.dataset)e.target.value=e.target.value.replace(/\D/g,'')});
+document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!el)return;const a=el.dataset.a,i=el.dataset.id,v=el.dataset.v;
+ run(async()=>{switch(a){
+ case'tab':ui.tab=v;ui.hist=ui.filter=ui.screen=null;render();break;
+ case'hist':ui.hist=i;ui.filter=null;render();break;
+ case'hback':ui.hist=ui.filter=null;render();break;
+ case'flt':ui.filter=ui.filter===i?null:(i||null);render();break;
+ case'trash':ui.screen='trash';render();break;
+ case'mback':ui.screen=null;render();break;
+ case'shut':shut();break;
+ case'meth':form.m=v;document.querySelectorAll('.seg button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));break;
+ case'open':if(cur())return;await save('shifts',{id:uid(),number:Math.max(0,...S.shifts.map(s=>s.number))+1,openedAt:Date.now(),closedAt:null});render();break;
+ case'close':{const s=cur();if(!s||!confirm(`Закрыть смену №${s.number}? Долги в следующую смену не переносятся.`))return;await save('shifts',{...s,closedAt:Date.now()});render();showSum(s.id,true);break}
+ case'reopen':{const s=S.shifts.find(x=>x.id===i);if(cur())return alert('Сначала закройте текущую смену.');if(!confirm(`Открыть смену №${s.number} заново? Она снова станет текущей.`))return;await save('shifts',{...s,closedAt:null});ui.tab='shift';ui.hist=ui.filter=null;render();break}
+ case'sum':showSum(i);break;
+ case'copy':{const x=$('#sum'),t=x.value;try{await navigator.clipboard.writeText(t)}catch(_){x.select();x.setSelectionRange(0,t.length);document.execCommand('copy')}toast('Скопировано');break}
+ case'newR':sheetR('');break;case'eR':sheetR(i);break;case'saveR':await saveR(i);break;
+ case'newP':sheetP('');break;case'eP':sheetP(i);break;case'saveP':await saveP(i);break;
+ case'newC':sheetC('');break;case'editC':sheetC(i);break;
+ case'saveC':{const c=S.couriers.find(x=>x.id===i),n=$('#cn').value.trim();if(!n)return alert('Введите имя курьера.');await save('couriers',{id:c?c.id:uid(),name:n,note:$('#cm').value.trim(),archived:c?c.archived:false});shut();render();break}
+ case'arch':case'unarch':{const c=S.couriers.find(x=>x.id===i);if(a==='arch'&&!confirm(`Убрать «${c.name}» в архив? История сохранится.`))return;await save('couriers',{...c,archived:a==='arch'});shut();render();break}
+ case'del':{if(!confirm('Удалить запись? Её можно вернуть из корзины («Ещё» → «Корзина»).'))return;const s=v==='r'?'receipts':'payments';await save(s,{...S[s].find(y=>y.id===i),deletedAt:Date.now()});shut();render();break}
+ case'rest':{const s=v==='r'?'receipts':'payments';await save(s,{...S[s].find(y=>y.id===i),deletedAt:null});render();toast('Запись возвращена');break}
+ case'empty':{if(!confirm('Удалить всё из корзины навсегда? Это нельзя отменить.'))return;for(const s of['receipts','payments']){for(const x of S[s].filter(y=>y.deletedAt)){await wr(s,o=>o.delete(x.id));S[s]=S[s].filter(y=>y!==x)}}render();break}
+ case'backup':await backup();break;
+ case'restore':$('#file').click();break;
+ }})});
+(async()=>{try{db=await openDB();await reload();if(!S.meta.createdAt)await meta('createdAt',Date.now());
+ if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});render()}
+ catch(e){$('#app').innerHTML='<div class="card"><b>Не удалось открыть хранилище данных.</b><p class="m">Закройте приложение и откройте снова. '+E(e.message)+'</p></div>'}})();
+if('serviceWorker'in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+</script></body></html>
