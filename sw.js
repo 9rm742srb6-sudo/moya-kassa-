@@ -1,6 +1,6 @@
 'use strict';
 
-const CACHE_NAME = 'moya-kassa-shell-v2';
+const CACHE_NAME = 'moya-kassa-shell-v3';
 const APP_FILES = [
   './',
   './index.html',
@@ -36,8 +36,6 @@ self.addEventListener('fetch', event => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
-  // For page navigation, try the network first so a published update can load.
-  // If offline, show the cached app shell.
   if (request.mode === 'navigate') {
     event.respondWith(
       fetch(request)
@@ -53,7 +51,6 @@ self.addEventListener('fetch', event => {
     return;
   }
 
-  // App assets are served from cache first, then fetched and cached.
   event.respondWith(
     caches.match(request).then(cached => {
       if (cached) return cached;
