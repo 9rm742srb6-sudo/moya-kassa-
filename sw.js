@@ -1,6 +1,6 @@
 'use strict';
 
-const CACHE_NAME = 'moya-kassa-shell-v3';
+const CACHE_NAME = 'moya-kassa-shell-v5';
 const APP_FILES = [
   './',
   './index.html',
